@@ -1,10 +1,12 @@
 # Aifei Framework Evaluation
 
-这份评价基于本仓库里的三个进销存对照实现：
+这份评价基于本仓库里的四个进销存对照实现：
 
 ```text
 aifei-inventory-demo       # Aifei / Just Service
 springboot-inventory-demo  # Spring Boot / Controller-Service-Repository
+springboot-mybatisplus-inventory-demo
+                           # Spring Boot / Controller-Service-Mapper
 flask-inventory-demo       # Flask / route function
 ```
 
@@ -122,6 +124,31 @@ Aifei：AI 时代的 Java 小后端快速底座
 ```
 
 也就是说，Aifei 的机会不在于“打掉 Spring”，而在于让 Java 写小服务、内部系统和原型时，获得更接近 Flask 的轻量直觉，同时保持 Java 类型系统和 JVM 生态。
+
+## Difference From MyBatis-Plus
+
+MyBatis-Plus 解决的是数据访问层的样板代码问题。它让 Spring Boot 项目里常见的 CRUD 访问更轻：
+
+```java
+productMapper.selectById(id);
+productMapper.selectList(query);
+productMapper.insert(product);
+productMapper.updateById(product);
+```
+
+所以 MyBatis-Plus 更像是 Spring 生态里的“数据库效率插件”，而不是一个完整 Web 开发范式。
+
+Aifei 的 Just Service 关注点更靠上：
+
+```text
+业务入口怎么组织
+action 怎么暴露
+AI 怎么定位和修改业务方法
+```
+
+因此两者并不是完全同类竞争。MyBatis-Plus 让 Repository / Mapper 层更省代码；Aifei 则试图减少 Controller / Service / Repository 之间的整体跳转。
+
+这也是为什么 Aifei 看起来会有一点 MyBatis-Plus 的顺手感，但它真正想解决的问题更大：不是只简化 SQL CRUD，而是重塑小型 Java 后端的业务入口形状。
 
 ## Difference From Flask
 
