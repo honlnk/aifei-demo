@@ -2,9 +2,16 @@
 
 # Build output
 target/
+__pycache__/
+.pytest_cache/
 
 # Local H2 database files
 data/
+*/data/
+
+# Python virtual environments
+.venv/
+*/.venv/
 
 # IDE metadata
 .idea/

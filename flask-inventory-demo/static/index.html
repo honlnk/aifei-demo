@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flask 进销存测试</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: #1f2933;
+      background: #f7f8fa;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+
+    header {
+      padding: 16px 20px;
+      background: #fff;
+      border-bottom: 1px solid #d9dee5;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 12px auto;
+      padding: 0 12px;
+    }
+
+    section {
+      margin-bottom: 12px;
+      background: #fff;
+      border: 1px solid #d9dee5;
+      border-radius: 3px;
+    }
+
+    h2 {
+      margin: 0;
+      padding: 12px 14px;
+      font-size: 18px;
+      border-bottom: 1px solid #e5e9ef;
+    }
+
+    .content {
+      padding: 12px 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      color: #4b5563;
+      font-size: 13px;
+    }
+
+    input {
+      width: 100%;
+      height: 36px;
+      padding: 7px 9px;
+      border: 1px solid #c7ced8;
+      border-radius: 2px;
+      background: #fff;
+      font: inherit;
+    }
+
+    button {
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid #9aa7b6;
+      border-radius: 2px;
+      background: #fff;
+      color: #1f2933;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    button.primary {
+      border-color: #375f7d;
+      background: #3d6888;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+    }
+
+    th,
+    td {
+      padding: 9px;
+      border-bottom: 1px solid #e5e9ef;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f2f4f7;
+      font-weight: 700;
+    }
+
+    tr.selected {
+      background: #edf4f8;
+    }
+
+    .message {
+      min-height: 24px;
+      margin-top: 10px;
+      color: #46637a;
+    }
+
+    @media (max-width: 720px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      main {
+        padding: 0 8px;
+      }
+
+      table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Flask 进销存测试</h1>
+  </header>
+
+  <main>
+    <section>
+      <h2>商品</h2>
+      <div class="content">
+        <input id="keyword" placeholder="SKU 或名称">
+        <div class="actions">
+          <button id="searchBtn">查询</button>
+          <button id="reloadBtn">刷新</button>
+        </div>
+
+        <div class="grid" style="margin-top: 12px;">
+          <div>
+            <label for="sku">SKU</label>
+            <input id="sku" value="SKU-MOUSE-001">
+          </div>
+          <div>
+            <label for="name">名称</label>
+            <input id="name" value="Wireless Mouse">
+          </div>
+          <div>
+            <label for="unit">单位</label>
+            <input id="unit" value="piece">
+          </div>
+          <div>
+            <label for="costPrice">成本价</label>
+            <input id="costPrice" value="45.50">
+          </div>
+          <div>
+            <label for="salePrice">销售价</label>
+            <input id="salePrice" value="89.00">
+          </div>
+          <div style="align-self: end;">
+            <button class="primary" id="createBtn" style="width: 100%;">新增</button>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>SKU</th>
+              <th>名称</th>
+              <th>单位</th>
+              <th>库存</th>
+              <th>成本价</th>
+              <th>销售价</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="products"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>库存操作</h2>
+      <div class="content">
+        <div class="grid">
+          <div>
+            <label for="productId">商品 ID</label>
+            <input id="productId" value="1">
+          </div>
+          <div>
+            <label for="quantity">数量</label>
+            <input id="quantity" value="1">
+          </div>
+          <div>
+            <label for="remark">备注</label>
+            <input id="remark" value="order note">
+          </div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="purchaseBtn">入库</button>
+          <button class="primary" id="saleBtn">出库</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>库存流水</h2>
+      <div class="content">
+        <div class="actions">
+          <button id="recordsBtn">查看当前商品流水</button>
+          <button id="allRecordsBtn">查看全部流水</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>商品 ID</th>
+              <th>类型</th>
+              <th>数量</th>
+              <th>变更后库存</th>
+              <th>备注</th>
+              <th>时间</th>
+            </tr>
+          </thead>
+          <tbody id="records"></tbody>
+        </table>
+        <div class="message" id="message"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let selectedProductId = 1;
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Request failed");
+      }
+      return result.data;
+    }
+
+    function productPayload() {
+      return {
+        sku: $("sku").value,
+        name: $("name").value,
+        unit: $("unit").value,
+        costPrice: $("costPrice").value,
+        salePrice: $("salePrice").value
+      };
+    }
+
+    function stockPayload() {
+      return {
+        productId: Number($("productId").value),
+        quantity: Number($("quantity").value),
+        remark: $("remark").value
+      };
+    }
+
+    function setMessage(text) {
+      $("message").textContent = text;
+    }
+
+    async function loadProducts() {
+      const keyword = $("keyword").value.trim();
+      const query = keyword ? `?keyword=${encodeURIComponent(keyword)}` : "";
+      const products = await api(`/api/products${query}`);
+      $("products").innerHTML = products.map((item) => `
+        <tr class="${item.id === selectedProductId ? "selected" : ""}">
+          <td>${item.id}</td>
+          <td>${item.sku}</td>
+          <td>${item.name}</td>
+          <td>${item.unit}</td>
+          <td>${item.stock}</td>
+          <td>${item.costPrice}</td>
+          <td>${item.salePrice}</td>
+          <td>
+            <button data-select="${item.id}">选择</button>
+            <button data-records="${item.id}">流水</button>
+          </td>
+        </tr>
+      `).join("");
+      document.querySelectorAll("[data-select]").forEach((button) => {
+        button.addEventListener("click", () => selectProduct(Number(button.dataset.select)));
+      });
+      document.querySelectorAll("[data-records]").forEach((button) => {
+        button.addEventListener("click", () => loadRecords(Number(button.dataset.records)));
+      });
+    }
+
+    function selectProduct(id) {
+      selectedProductId = id;
+      $("productId").value = id;
+      loadProducts().catch(showError);
+    }
+
+    async function createProduct() {
+      const product = await api("/api/products", {
+        method: "POST",
+        body: JSON.stringify(productPayload())
+      });
+      selectedProductId = product.id;
+      $("productId").value = product.id;
+      setMessage(`已新增商品 ${product.name}`);
+      await loadProducts();
+    }
+
+    async function changeStock(path, label) {
+      const record = await api(path, {
+        method: "POST",
+        body: JSON.stringify(stockPayload())
+      });
+      setMessage(`${label}成功，变更后库存 ${record.stockAfter}`);
+      await loadProducts();
+      await loadRecords(record.productId);
+    }
+
+    async function loadRecords(productId) {
+      selectedProductId = productId || selectedProductId;
+      $("productId").value = selectedProductId;
+      const records = await api(`/api/stock-records?productId=${selectedProductId}`);
+      renderRecords(records);
+    }
+
+    async function loadAllRecords() {
+      renderRecords(await api("/api/stock-records"));
+    }
+
+    function renderRecords(records) {
+      $("records").innerHTML = records.map((item) => `
+        <tr>
+          <td>${item.id}</td>
+          <td>${item.productId}</td>
+          <td>${item.type}</td>
+          <td>${item.quantity}</td>
+          <td>${item.stockAfter}</td>
+          <td>${item.remark || ""}</td>
+          <td>${item.createdAt}</td>
+        </tr>
+      `).join("");
+    }
+
+    function showError(error) {
+      setMessage(error.message);
+    }
+
+    $("searchBtn").addEventListener("click", () => loadProducts().catch(showError));
+    $("reloadBtn").addEventListener("click", () => loadProducts().catch(showError));
+    $("createBtn").addEventListener("click", () => createProduct().catch(showError));
+    $("purchaseBtn").addEventListener("click", () => changeStock("/api/purchases", "入库").catch(showError));
+    $("saleBtn").addEventListener("click", () => changeStock("/api/sales", "出库").catch(showError));
+    $("recordsBtn").addEventListener("click", () => loadRecords(selectedProductId).catch(showError));
+    $("allRecordsBtn").addEventListener("click", () => loadAllRecords().catch(showError));
+
+    loadProducts()
+      .then(() => loadRecords(selectedProductId))
+      .catch(showError);
+  </script>
+</body>
+</html>
