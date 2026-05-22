@@ -1,0 +1,14 @@
+.DS_Store
+
+# Build output
+target/
+
+# Local H2 database files
+data/
+
+# Local Codex app metadata
+folder-alias.json
+private-folder-alias.json
+
+# Runtime logs
+*.log

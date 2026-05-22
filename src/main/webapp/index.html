@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aifei 进销存测试</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: #1f2933;
+      background: #f6f7f8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+
+    header {
+      padding: 14px 20px;
+      background: #ffffff;
+      border-bottom: 1px solid #d9dee3;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 650;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    section {
+      margin-bottom: 16px;
+      background: #ffffff;
+      border: 1px solid #d9dee3;
+      border-radius: 4px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e4e7eb;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .body {
+      padding: 12px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(120px, 1fr)) auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .stock-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(120px, 1fr)) auto auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    label {
+      display: grid;
+      gap: 4px;
+      color: #53606d;
+      font-size: 12px;
+    }
+
+    input {
+      width: 100%;
+      min-height: 34px;
+      padding: 6px 8px;
+      color: #1f2933;
+      background: #ffffff;
+      border: 1px solid #c7cdd4;
+      border-radius: 3px;
+      font: inherit;
+    }
+
+    input:focus {
+      outline: 2px solid #9bb7d4;
+      outline-offset: 1px;
+      border-color: #6f91b5;
+    }
+
+    button {
+      min-height: 34px;
+      padding: 6px 10px;
+      color: #ffffff;
+      background: #2f5d7c;
+      border: 1px solid #274d67;
+      border-radius: 3px;
+      font: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button.secondary {
+      color: #1f2933;
+      background: #ffffff;
+      border-color: #aeb7c1;
+    }
+
+    button:hover {
+      filter: brightness(0.96);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 8px;
+      border-bottom: 1px solid #e4e7eb;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: #53606d;
+      background: #f8f9fa;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    tr.selected {
+      background: #eef4f8;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .toolbar input {
+      width: 220px;
+    }
+
+    .message {
+      min-height: 22px;
+      margin-top: 8px;
+      color: #53606d;
+    }
+
+    .error {
+      color: #a33a2a;
+    }
+
+    @media (max-width: 860px) {
+      main {
+        padding: 10px;
+      }
+
+      .section-head {
+        display: block;
+      }
+
+      .section-head h2 {
+        margin-bottom: 8px;
+      }
+
+      .grid,
+      .stock-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .toolbar {
+        width: 100%;
+        flex-wrap: wrap;
+      }
+
+      .toolbar input {
+        width: 100%;
+      }
+
+      table {
+        min-width: 760px;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Aifei 进销存测试</h1>
+  </header>
+
+  <main>
+    <section>
+      <div class="section-head">
+        <h2>商品</h2>
+        <div class="toolbar">
+          <input id="keyword" placeholder="SKU 或名称">
+          <button class="secondary" id="searchBtn">查询</button>
+          <button class="secondary" id="reloadBtn">刷新</button>
+        </div>
+      </div>
+      <div class="body">
+        <div class="grid">
+          <label>SKU
+            <input id="sku" placeholder="SKU-MOUSE-001">
+          </label>
+          <label>名称
+            <input id="name" placeholder="Wireless Mouse">
+          </label>
+          <label>单位
+            <input id="unit" value="piece">
+          </label>
+          <label>成本价
+            <input id="costPrice" type="number" step="0.01" value="45.50">
+          </label>
+          <label>销售价
+            <input id="salePrice" type="number" step="0.01" value="89.00">
+          </label>
+          <button id="createProductBtn">新增</button>
+        </div>
+        <p id="message" class="message"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>SKU</th>
+                <th>名称</th>
+                <th>单位</th>
+                <th class="num">库存</th>
+                <th class="num">成本价</th>
+                <th class="num">销售价</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="productsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>库存操作</h2>
+      </div>
+      <div class="body">
+        <div class="stock-grid">
+          <label>商品 ID
+            <input id="stockProductId" type="number" min="1">
+          </label>
+          <label>数量
+            <input id="quantity" type="number" min="1" value="1">
+          </label>
+          <label>备注
+            <input id="remark" placeholder="order note">
+          </label>
+          <button id="purchaseBtn">入库</button>
+          <button id="saleBtn">出库</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>库存流水</h2>
+        <button class="secondary" id="recordsBtn">查看当前商品</button>
+      </div>
+      <div class="body table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>商品 ID</th>
+              <th>类型</th>
+              <th class="num">数量</th>
+              <th class="num">结存</th>
+              <th>备注</th>
+              <th>时间</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      selectedProductId: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function setMessage(text, isError = false) {
+      const message = $("message");
+      message.textContent = text || "";
+      message.className = isError ? "message error" : "message";
+    }
+
+    function api(url, options = {}) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(options.method || "GET", url);
+        const headers = options.headers || {};
+        Object.keys(headers).forEach((name) => xhr.setRequestHeader(name, headers[name]));
+        xhr.onload = () => {
+          let json;
+          try {
+            json = JSON.parse(xhr.responseText || "{}");
+          } catch (error) {
+            reject(new Error("响应不是合法 JSON"));
+            return;
+          }
+          if (xhr.status >= 400 || !json.success) {
+            reject(new Error(json.message || "请求失败"));
+            return;
+          }
+          resolve(json.data);
+        };
+        xhr.onerror = () => reject(new Error("网络请求失败"));
+        xhr.send(options.body || null);
+      });
+    }
+
+    async function loadProducts() {
+      const keyword = $("keyword").value.trim();
+      const url = keyword ? `/products?keyword=${encodeURIComponent(keyword)}` : "/products";
+      const products = await api(url);
+      renderProducts(products || []);
+      if (!state.selectedProductId && products && products.length) {
+        selectProduct(products[0].id);
+      }
+    }
+
+    function renderProducts(products) {
+      $("productsBody").innerHTML = products.map((item) => `
+        <tr data-id="${item.id}" class="${item.id === state.selectedProductId ? "selected" : ""}">
+          <td>${item.id}</td>
+          <td>${escapeHtml(item.sku)}</td>
+          <td>${escapeHtml(item.name)}</td>
+          <td>${escapeHtml(item.unit)}</td>
+          <td class="num">${item.stock}</td>
+          <td class="num">${money(item.costPrice)}</td>
+          <td class="num">${money(item.salePrice)}</td>
+          <td>
+            <div class="actions">
+              <button class="secondary" data-action="select" data-id="${item.id}">选择</button>
+              <button class="secondary" data-action="records" data-id="${item.id}">流水</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function selectProduct(id) {
+      state.selectedProductId = Number(id);
+      $("stockProductId").value = state.selectedProductId;
+      document.querySelectorAll("#productsBody tr").forEach((row) => {
+        row.classList.toggle("selected", Number(row.dataset.id) === state.selectedProductId);
+      });
+    }
+
+    async function createProduct() {
+      const body = {
+        sku: $("sku").value.trim(),
+        name: $("name").value.trim(),
+        unit: $("unit").value.trim(),
+        costPrice: Number($("costPrice").value),
+        salePrice: Number($("salePrice").value)
+      };
+      const product = await api("/products/create", postJson(body));
+      selectProduct(product.id);
+      setMessage(`已新增商品：${product.name}`);
+      await loadProducts();
+      await loadRecords(product.id);
+    }
+
+    async function changeStock(type) {
+      const productId = Number($("stockProductId").value);
+      const quantity = Number($("quantity").value);
+      const remark = $("remark").value.trim();
+      const url = type === "IN" ? "/purchases/create" : "/sales/create";
+      await api(url, postJson({ productId, quantity, remark }));
+      selectProduct(productId);
+      setMessage(type === "IN" ? "入库完成" : "出库完成");
+      await loadProducts();
+      await loadRecords(productId);
+    }
+
+    async function loadRecords(productId = state.selectedProductId) {
+      const url = productId ? `/stock/movements?productId=${productId}` : "/stock/movements";
+      const records = await api(url);
+      $("recordsBody").innerHTML = (records || []).map((item) => `
+        <tr>
+          <td>${item.id}</td>
+          <td>${item.productId}</td>
+          <td>${item.type}</td>
+          <td class="num">${item.quantity}</td>
+          <td class="num">${item.stockAfter}</td>
+          <td>${escapeHtml(item.remark || "")}</td>
+          <td>${escapeHtml(item.createdAt || "")}</td>
+        </tr>
+      `).join("");
+    }
+
+    function postJson(body) {
+      return {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      };
+    }
+
+    function money(value) {
+      return Number(value || 0).toFixed(2);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function run(action) {
+      try {
+        await action();
+      } catch (error) {
+        setMessage(error.message, true);
+      }
+    }
+
+    $("searchBtn").addEventListener("click", () => run(loadProducts));
+    $("reloadBtn").addEventListener("click", () => run(async () => {
+      await loadProducts();
+      await loadRecords();
+    }));
+    $("createProductBtn").addEventListener("click", () => run(createProduct));
+    $("purchaseBtn").addEventListener("click", () => run(() => changeStock("IN")));
+    $("saleBtn").addEventListener("click", () => run(() => changeStock("OUT")));
+    $("recordsBtn").addEventListener("click", () => run(() => loadRecords()));
+
+    $("productsBody").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) {
+        return;
+      }
+      const id = Number(button.dataset.id);
+      selectProduct(id);
+      if (button.dataset.action === "records") {
+        run(() => loadRecords(id));
+      }
+    });
+
+    run(async () => {
+      await loadProducts();
+      await loadRecords();
+    });
+  </script>
+</body>
+</html>
